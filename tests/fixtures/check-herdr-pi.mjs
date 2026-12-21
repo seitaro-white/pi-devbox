@@ -17,7 +17,7 @@ const agentDir = join(homedir(), ".pi", "agent");
 const extension = join(agentDir, "extensions/herdr-agent-state.ts");
 const bridge = join(agentDir, "extensions/herdr-question-state.ts");
 assert(existsSync(extension));
-assert(existsSync(bridge));
+assert.equal(existsSync(bridge), false);
 const eventBus = createEventBus();
 const reports = [];
 eventBus.on("herdr:blocked", (report) => reports.push(report));
@@ -28,9 +28,8 @@ assert.deepEqual(loader.getExtensions().errors, []);
 for (const name of ["hunk-review", "herdr"]) {
   assert.equal(loader.getSkills().skills.filter((skill) => skill.name === name).length, 1, name);
 }
-for (const path of [extension, bridge]) {
-  assert.equal(loader.getExtensions().extensions.filter((item) => item.resolvedPath === path).length, 1);
-}
+const loaded = loader.getExtensions().extensions;
+assert.equal(loaded.filter((item) => item.resolvedPath === extension).length, 1);
 assert.equal(existsSync("/opt/pi/node_modules/@muzi3/herdr-agent-state"), false);
 const { session } = await createAgentSession({
   resourceLoader: loader,
@@ -39,11 +38,29 @@ const { session } = await createAgentSession({
 try {
   const errors = [];
   await session.bindExtensions({ onError: (error) => errors.push(error) });
-  eventBus.emit("rpiv:ask-user:blocked", { active: true, toolCallId: "smoke-question" });
-  eventBus.emit("rpiv:ask-user:blocked", { active: false, toolCallId: "smoke-question" });
+  const questionnaire = loaded.flatMap((item) => [...item.tools.values()])
+    .find((tool) => tool.definition.name === "ask_user_question").definition;
+  const result = await questionnaire.execute("smoke-question", {
+    questions: [{
+      question: "Continue?",
+      header: "Smoke",
+      options: [{ label: "Yes" }, { label: "No" }],
+    }],
+  }, undefined, undefined, {
+    hasUI: true,
+    mode: "rpc",
+    ui: {
+      select: async () => {
+        assert.deepEqual(reports, [{ active: true, label: "Waiting for your answer" }]);
+        return undefined; // Cancel the native dialog without a model or terminal.
+      },
+      input: async () => assert.fail("cancelled questionnaire must not request text"),
+    },
+  });
+  assert.equal(result.details.cancelled, true);
   assert.deepEqual(reports, [
-    { active: true, label: "Waiting for your answers" },
-    { active: false, label: "Waiting for your answers" },
+    { active: true, label: "Waiting for your answer" },
+    { active: false, label: undefined },
   ]);
   await session.extensionRunner.emit({ type: "session_shutdown", reason: "quit" });
   assert.deepEqual(errors, []);

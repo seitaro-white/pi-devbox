@@ -11,15 +11,18 @@ docker compose exec -w /workspace/my-project pi-box herdr
 
 Ask Pi to use Herdr or invoke `/skill:herdr` from a Herdr-managed pane.
 The bundled skill teaches Pi the Herdr CLI; the startup-installed official
-integration reports session identity and lifecycle state, including blocked
-status while Pi waits for questionnaire answers.
+integration reports session identity and lifecycle state. The questionnaire
+extension reports blocked status directly while Pi waits for answers.
 
 Use Herdr for visible interactive sessions and project coordination;
-`pi-subagents` handles structured subtasks and collected results. Its
-`project.open` action opens a peer Pi session:
+`pi-subagents` handles structured subtasks and collected results. Use `subagent`
+to launch children and the dedicated `subagent_status`, `subagent_wait`,
+`subagent_steer`, `subagent_resume`, `subagent_stop`, `subagent_reply`,
+`subagent_agents` and `subagent_workflow` tools to manage them. Rarer tools are
+available through tool search; `subagent_project` opens a peer Pi session:
 
 ```js
-subagent({ action: "project.open", cwd: "/workspace/another-project", message: "Review this project's test coverage." })
+subagent_project({ op: "open", cwd: "/workspace/another-project", message: "Review this project's test coverage." })
 ```
 
 Inspector panes show subagent dashboards, not attached child terminals. Background

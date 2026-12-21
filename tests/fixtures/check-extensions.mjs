@@ -56,6 +56,15 @@ test("exact package pins, extension loading and basic diagnostics", async (t) =>
     }
   }
 
+  for (const role of ["orchestrator", "worker"]) {
+    const args = readFileSync(`/opt/pi/agent-profiles/${role}.args`, "utf8").trim().split("\n");
+    for (let index = 2; index < args.length; index += 2) {
+      if (!args[index].startsWith("builtin:")) {
+        assert(existsSync(args[index]), `${role} extension entry: ${args[index]}`);
+      }
+    }
+  }
+
   const personalSkills = "/opt/pi/node_modules/personal-skills";
   assert(existsSync(`${personalSkills}/package.json`));
   assert.equal(existsSync(`${personalSkills}/.git`), false);
@@ -118,7 +127,11 @@ test("exact package pins, extension loading and basic diagnostics", async (t) =>
   const tools = new Set(session.getAllTools().map((tool) => tool.name));
   const bundled = new Set(extensions);
   for (const [packageName, name] of [
-    ["pi-subagents", "subagent"],
+    ...[
+      "subagent", "subagent_status", "subagent_wait", "subagent_steer",
+      "subagent_resume", "subagent_stop", "subagent_reply", "subagent_agents",
+      "subagent_workflow",
+    ].map((name) => ["pi-subagents", name]),
     ["pi-web-access", "fetch_content"],
     ["@narumitw/pi-lsp", "lsp_diagnostics"],
     ["@juicesharp/rpiv-ask-user-question", "ask_user_question"],
