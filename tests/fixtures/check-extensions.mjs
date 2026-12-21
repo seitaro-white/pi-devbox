@@ -57,10 +57,10 @@ test("exact package pins, extension loading and basic diagnostics", async (t) =>
   }
 
   for (const role of ["orchestrator", "worker"]) {
-    const args = readFileSync(`/opt/pi/agent-profiles/${role}.args`, "utf8").trim().split("\n");
-    for (let index = 2; index < args.length; index += 2) {
-      if (!args[index].startsWith("builtin:")) {
-        assert(existsSync(args[index]), `${role} extension entry: ${args[index]}`);
+    const profileArguments = readFileSync(`/opt/pi/agent-profiles/${role}.args`, "utf8").trim().split("\n");
+    for (let index = 2; index < profileArguments.length; index += 2) {
+      if (!profileArguments[index].startsWith("builtin:")) {
+        assert(existsSync(profileArguments[index]), `${role} extension entry: ${profileArguments[index]}`);
       }
     }
   }

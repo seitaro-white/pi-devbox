@@ -28,8 +28,8 @@ assert.deepEqual(loader.getExtensions().errors, []);
 for (const name of ["hunk-review", "herdr"]) {
   assert.equal(loader.getSkills().skills.filter((skill) => skill.name === name).length, 1, name);
 }
-const loaded = loader.getExtensions().extensions;
-assert.equal(loaded.filter((item) => item.resolvedPath === extension).length, 1);
+const loadedExtensions = loader.getExtensions().extensions;
+assert.equal(loadedExtensions.filter((item) => item.resolvedPath === extension).length, 1);
 assert.equal(existsSync("/opt/pi/node_modules/@muzi3/herdr-agent-state"), false);
 const { session } = await createAgentSession({
   resourceLoader: loader,
@@ -38,9 +38,9 @@ const { session } = await createAgentSession({
 try {
   const errors = [];
   await session.bindExtensions({ onError: (error) => errors.push(error) });
-  const questionnaire = loaded.flatMap((item) => [...item.tools.values()])
+  const questionnaireTool = loadedExtensions.flatMap((item) => [...item.tools.values()])
     .find((tool) => tool.definition.name === "ask_user_question").definition;
-  const result = await questionnaire.execute("smoke-question", {
+  const questionnaireResult = await questionnaireTool.execute("smoke-question", {
     questions: [{
       question: "Continue?",
       header: "Smoke",
@@ -57,7 +57,7 @@ try {
       input: async () => assert.fail("cancelled questionnaire must not request text"),
     },
   });
-  assert.equal(result.details.cancelled, true);
+  assert.equal(questionnaireResult.details.cancelled, true);
   assert.deepEqual(reports, [
     { active: true, label: "Waiting for your answer" },
     { active: false, label: undefined },
