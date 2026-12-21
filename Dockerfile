@@ -158,7 +158,6 @@ COPY --from=tools /out/python/ /
 COPY --from=tools /out/review/ /
 COPY --from=npm-runtime /opt/pi /opt/pi
 COPY --from=personal-skills /opt/pi/node_modules/personal-skills /opt/pi/node_modules/personal-skills
-COPY container/extensions/herdr-question-state.ts /opt/pi/extensions/herdr-question-state.ts
 USER node
 WORKDIR /workspace
 

@@ -52,10 +52,10 @@ composeSuite("Herdr", { name: "herdr" }, (p, step) => {
     tmuxReady();
   });
 
-  step("startup installs the Pi reporter and question bridge without starting the Herdr server", () => {
+  step("startup installs the Pi reporter without starting the Herdr server", () => {
     assert.match(serverStatus(), /status: not running/);
     shell("test -s ~/.pi/agent/extensions/herdr-agent-state.ts");
-    shell("cmp /opt/pi/extensions/herdr-question-state.ts ~/.pi/agent/extensions/herdr-question-state.ts");
+    shell("test ! -e ~/.pi/agent/extensions/herdr-question-state.ts");
   });
 
   step("workspaces and worktrees are rooted in persistent storage", async () => {
@@ -103,9 +103,12 @@ composeSuite("Herdr", { name: "herdr" }, (p, step) => {
     shell("printf ephemeral > ~/.local/run/herdr/replacement-canary");
     shell("printf stale > ~/.pi/agent/extensions/herdr-agent-state.ts");
     shell("printf stale > ~/.pi/agent/extensions/herdr-question-state.ts");
+    shell("printf operator > ~/.pi/agent/extensions/operator-canary.ts");
     recreate();
     assert.match(shell("head -1 ~/.pi/agent/extensions/herdr-agent-state.ts"), /installed by herdr/);
-    shell("cmp /opt/pi/extensions/herdr-question-state.ts ~/.pi/agent/extensions/herdr-question-state.ts");
+    shell("test ! -e ~/.pi/agent/extensions/herdr-question-state.ts");
+    assert.equal(shell("cat ~/.pi/agent/extensions/operator-canary.ts"), "operator");
+    shell("rm ~/.pi/agent/extensions/operator-canary.ts");
     tmuxReady();
     assert.match(serverStatus(), /status: not running/);
     shell("test ! -e ~/.local/run/herdr/replacement-canary");
