@@ -35,10 +35,10 @@ mkdir -m 700 -p ~/pi-box-data/state
 docker compose up -d --build
 ```
 
-Attach to the container's tmux session and start Pi:
+Launch or attach to Herdr, then start Pi in a pane:
 
 ```bash
-docker compose exec pi-box tmux attach-session -t '=shell'
+docker compose exec pi-box herdr
 pi
 ```
 
