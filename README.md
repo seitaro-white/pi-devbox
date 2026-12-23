@@ -42,6 +42,22 @@ docker compose exec pi-box herdr
 pi
 ```
 
+To run commands from any directory, add a `pibox` shortcut to your shell profile (`~/.zshrc` or `~/.bashrc`), adjusting the path to your clone:
+
+```bash
+pibox() {
+  local repo=~/pi-devbox
+  case "${1:-}" in
+    up) (cd "$repo" && docker compose up -d) ;;
+    herdr) (cd "$repo" && docker compose exec pi-box herdr) ;;
+    --) shift; (cd "$repo" && docker compose exec pi-box "$@") ;;
+    *) echo "Usage: pibox up | pibox herdr | pibox -- <command> [args...]" >&2; return 1 ;;
+  esac
+}
+```
+
+Open a new shell, then run `pibox herdr` from anywhere. `pibox up` starts the container and `pibox -- bash` runs any other command. Commands run from the repository, so its `.env` and `COMPOSE_FILE` overrides still apply.
+
 On Linux, set `PI_BOX_UID` and `PI_BOX_GID` in `.env` to `id -u` and `id -g` before building (see [.env.example](.env.example)). Create the state directory first so Docker does not create it owned by root. Docker Desktop does not need the ID overrides.
 
 There are also convenience targets in `Makefile`. Tool state persists on the host at `~/pi-box-data/state` (`STATE_DIR` overrides it), including readable login tokens; keep this directory private. Inside the container it is `/state`, grouped by tool (`pi/`, `git/`, `gcloud/`, `claude/`, `uv/`, `herdr/`), with `~/.pi/agent` linked to `/state/pi`. Repositories in `/workspace` use the `pi-box-workspace` named volume (`WORKSPACE_VOLUME` overrides its name), or a host directory if `WORKSPACE_DIR` is set. Files elsewhere are lost on replacement. See [storage options](docs/advanced.md#storage).
