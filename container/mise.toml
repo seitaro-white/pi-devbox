@@ -2,10 +2,10 @@
 ttt = "github:eugenioenko/ttt"
 
 [tools]
-ruff = "0.17.0"
-ty = "0.0.92"
+ruff = "0.17.8"
+ty = "1.5.0"
 herdr = "0.9.5"
-hunk = "0.24.0"
-gcloud = "591.0.0"
-terraform = "1.17.1"
-ttt = "1.11.0"
+hunk = "0.26.0"
+gcloud = "596.0.1"
+terraform = "1.17.3"
+ttt = "2.0.0"
