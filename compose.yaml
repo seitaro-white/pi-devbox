@@ -20,6 +20,8 @@ services:
     environment:
       # Optional: lets gh open PRs from inside the container (see docs/advanced.md).
       GH_TOKEN: ${GH_TOKEN:-}
+      # Optional: use a local Pi package instead of the bundled personal skills.
+      PI_BOX_PERSONAL_SKILLS_DIR: ${PI_BOX_PERSONAL_SKILLS_DIR:-}
     volumes:
       # A host path binds a directory; the default is the named volume below.
       - ${WORKSPACE_DIR:-workspace}:/workspace

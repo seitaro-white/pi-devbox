@@ -172,3 +172,15 @@ Pi and TTT use language servers for different jobs.
 The personal skills are fetched from `main` on each recommended or sandbox image build, independently of npm and its lockfile. Docker's BuildKit Git `ADD` resolves the branch on each build and reuses the cached contents only when the commit is unchanged. Use `make up` to rebuild and replace the Compose container; restarting an existing container does not update its skills. No startup pulls or runtime GitHub access are needed.
 
 The `pi-calm` repository remains pinned to a full Git commit. Both repositories must be public for credential-free builds. No GitHub token is baked into the image.
+
+### Edit personal skills without rebuilding
+
+In the deltabox `pi-devbox` checkout, add this to the host `.env` next to `compose.yaml`:
+
+```dotenv
+PI_BOX_PERSONAL_SKILLS_DIR=/workspace/personal-agent-skills
+```
+
+Use the checkout's **path inside the container**, not its host path. Make sure the checkout (including `package.json`) exists under `/workspace` before replacing the container. Run `make build` once to get an image with this option, then `make replace` to apply it. Replacement ends active Pi sessions.
+
+Pi-box registers that checkout instead of the bundled copy; you don't need to add it to Pi's settings. Save local edits (or `git pull` in the checkout for remote changes), then run `/reload` in Pi. Changes to agent launch prompts apply when you launch a new agent session. Remove the setting from `.env` and run `make replace` to restore the bundled copy; that does not delete your checkout.
