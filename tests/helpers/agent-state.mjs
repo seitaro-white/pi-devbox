@@ -23,12 +23,13 @@ export function agentState(t) {
     json: (name) => readJson(path(name)),
     write,
     writeJson: (name, value) => write(name, JSON.stringify(value)),
-    run: (defaultsDir = join(root, "container/defaults")) =>
+    run: (defaultsDir = join(root, "container/defaults"), personalSkillsDir = "") =>
       execFileSync(process.execPath, [join(root, "container/init-agent.mjs")], {
         env: {
           ...process.env,
           PI_CODING_AGENT_DIR: dir,
           PI_BOX_DEFAULTS_DIR: defaultsDir,
+          PI_BOX_PERSONAL_SKILLS_DIR: personalSkillsDir,
         },
         stdio: "pipe",
       }),

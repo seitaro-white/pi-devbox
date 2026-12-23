@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, it } from "node:test";
 import { agentState } from "./helpers/agent-state.mjs";
 import { readJson, root, temporaryDirectory } from "./helpers/files.mjs";
@@ -9,6 +9,14 @@ import { readJson, root, temporaryDirectory } from "./helpers/files.mjs";
 const defaults = readJson(
   join(root, "container/defaults/settings.json"),
 ).packages;
+const bundledSkills = "/opt/pi/node_modules/personal-skills";
+
+function skillsCheckout(t) {
+  const checkout = temporaryDirectory(t, "pi-box-skills-");
+  writeFileSync(join(checkout, "package.json"), '{"name":"personal-skills"}');
+  return checkout;
+}
+
 const operatorPackage = {
   source: "npm:operator-package@1.0.0",
   extensions: [],
@@ -53,6 +61,7 @@ describe("agent initialization", () => {
     const env = { ...process.env, HOME: home };
     delete env.PI_CODING_AGENT_DIR;
     delete env.PI_BOX_DEFAULTS_DIR;
+    delete env.PI_BOX_PERSONAL_SKILLS_DIR;
     execFileSync(process.execPath, [join(root, "container/init-agent.mjs")], { env });
     const dir = join(home, ".pi", "agent");
     assert.deepEqual(readJson(join(dir, "settings.json")), { packages: defaults });
@@ -76,6 +85,61 @@ describe("agent initialization", () => {
       readJson(join(root, "container/defaults/pi-lsp.json")),
     );
     assert.equal(statSync(state.path("pi-lsp.json")).mode & 0o777, 0o600);
+  });
+
+  it("replaces the bundled skills on a fresh opt-in", (t) => {
+    const state = agentState(t);
+    const checkout = skillsCheckout(t);
+
+    state.run(undefined, checkout);
+
+    assert.deepEqual(state.json("settings.json").packages, [
+      ...defaults.filter((source) => source !== bundledSkills), checkout,
+    ]);
+  });
+
+  it("keeps one checkout registration and preserves its resource filters", (t) => {
+    const state = agentState(t);
+    const checkout = skillsCheckout(t);
+    const relativeCheckout = relative(state.path(""), checkout);
+    state.writeJson("settings.json", { packages: [
+      bundledSkills, { source: relativeCheckout, prompts: [] }, checkout, operatorPackage,
+    ] });
+
+    state.run(undefined, checkout);
+    state.run(undefined, checkout);
+
+    assert.deepEqual(state.json("settings.json").packages, [
+      operatorPackage, ...defaults.filter((source) => source !== bundledSkills),
+      { source: checkout, prompts: [] },
+    ]);
+  });
+
+  it("removes the previous checkout when switching paths or restoring the bundle", (t) => {
+    const state = agentState(t);
+    const first = skillsCheckout(t);
+    const second = skillsCheckout(t);
+    seedOperatorState(state);
+    state.run(undefined, first);
+
+    state.run(undefined, second);
+    assert.deepEqual(state.json("settings.json").packages, [
+      operatorPackage, ...defaults.filter((source) => source !== bundledSkills), second,
+    ]);
+
+    state.run();
+    assert.deepEqual(state.json("settings.json").packages, [operatorPackage, ...defaults]);
+    assertOperatorState(state);
+    assert.equal(existsSync(join(second, "package.json")), true);
+  });
+
+  it("rejects a missing checkout without changing existing settings", (t) => {
+    const state = agentState(t);
+    state.run();
+    const before = state.read("settings.json");
+
+    assert.throws(() => state.run(undefined, state.path("missing")), /PI_BOX_PERSONAL_SKILLS_DIR/);
+    assert.equal(state.read("settings.json"), before);
   });
 
   it("preserves operator state and resource filters without rewriting on repeated startup", (t) => {

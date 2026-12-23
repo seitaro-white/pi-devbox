@@ -10,10 +10,11 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dir = process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent");
@@ -21,6 +22,15 @@ const defaultsDir =
   process.env.PI_BOX_DEFAULTS_DIR ||
   fileURLToPath(new URL("./defaults", import.meta.url));
 const defaults = join(defaultsDir, "settings.json");
+const bundledSkills = "/opt/pi/node_modules/personal-skills";
+const skillsDir = process.env.PI_BOX_PERSONAL_SKILLS_DIR;
+if (
+  skillsDir && (!isAbsolute(skillsDir) ||
+    !statSync(join(skillsDir, "package.json"), { throwIfNoEntry: false })?.isFile())
+) {
+  throw new Error("PI_BOX_PERSONAL_SKILLS_DIR must be an absolute path to a Pi package inside the container");
+}
+const localSkills = skillsDir ? resolve(skillsDir) : undefined;
 
 /** Read JSON, leaving missing-file and malformed-file handling to the caller. */
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -71,7 +81,7 @@ if (!validPackages(baseline.packages)) {
   throw new Error("Invalid image packages list");
 }
 
-// Track only image-owned paths, not npm/git sources installed by the operator.
+// Track image-owned paths and the explicitly selected personal skills override.
 const managedPath = join(dir, "pi-box-packages.json");
 let previous;
 let hadOwnership = true;
@@ -86,6 +96,8 @@ try {
 }
 if (
   previous?.version !== 1 ||
+  (previous.personalSkills !== undefined &&
+    (typeof previous.personalSkills !== "string" || !isAbsolute(previous.personalSkills))) ||
   !Array.isArray(previous.packages) ||
   !previous.packages.every(
     (path) =>
@@ -97,24 +109,48 @@ if (
 
 const desired = new Set(baseline.packages.map(sourceOf));
 const managed = new Set([...previous.packages, ...desired]);
-settings.packages = settings.packages.filter(
-  (item) => !managed.has(sourceOf(item)) || desired.has(sourceOf(item)),
-);
+if (localSkills) {
+  managed.add(bundledSkills);
+  desired.delete(bundledSkills);
+}
+
+// Reuse resource filters if the checkout was already added by hand. Pi resolves
+// user package paths relative to the agent directory.
+const localSource = (item) => {
+  const source = sourceOf(item);
+  return source.startsWith("~/")
+    ? resolve(homedir(), source.slice(2))
+    : resolve(dir, source);
+};
+const existingCheckout = localSkills &&
+  settings.packages.find((item) => localSource(item) === localSkills);
+const checkoutPaths = new Set([localSkills, previous.personalSkills].filter(Boolean));
+settings.packages = settings.packages.filter((item) => {
+  const source = sourceOf(item);
+  if (managed.has(source) && !desired.has(source)) return false;
+  return checkoutPaths.size === 0 || !checkoutPaths.has(localSource(item));
+});
 for (const item of baseline.packages) {
-  if (!settings.packages.some((entry) => sourceOf(entry) === sourceOf(item))) {
+  const source = sourceOf(item);
+  if (desired.has(source) && !settings.packages.some((entry) => sourceOf(entry) === source)) {
     settings.packages.push(item);
   }
 }
+if (localSkills) {
+  settings.packages.push(
+    typeof existingCheckout === "object"
+      ? { ...existingCheckout, source: localSkills }
+      : localSkills,
+  );
+}
 
-// Keep the history of owned paths. Record it before changing settings so a
-// restart after interruption can still clean references from an older image.
-const ownership = { version: 1, packages: [...managed] };
-if (!hadOwnership || JSON.stringify(previous) !== JSON.stringify(ownership)) {
-  writeAtomic(managedPath, ownership);
-}
-if (JSON.stringify(settings) !== original) {
-  writeAtomic(settingsPath, settings);
-}
+// Keep the history of image paths so newer images can clean up retired entries.
+const ownership = { version: 1, packages: [...managed], personalSkills: localSkills };
+const ownershipChanged = !hadOwnership || JSON.stringify(previous) !== JSON.stringify(ownership);
+// On a checkout switch or removal, keep the old path until settings no longer reference it.
+if (ownershipChanged && !previous.personalSkills) writeAtomic(managedPath, ownership);
+if (JSON.stringify(settings) !== original) writeAtomic(settingsPath, settings);
+if (ownershipChanged && previous.personalSkills) writeAtomic(managedPath, ownership);
 
 // Extension policy files are operator-owned: seed pi-lsp.json only when absent
 // and leave existing persistent configuration untouched. Other extensions use
