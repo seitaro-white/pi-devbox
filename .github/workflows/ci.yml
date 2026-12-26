@@ -108,4 +108,10 @@ jobs:
         env:
           PI_BOX_RECOMMENDED_IMAGE: pi-box:ci-recommended
           PI_BOX_SANDBOX_IMAGE: pi-box:ci-sandbox
-        run: npm run test:integration
+        run: |
+          # Overlap the largest sidecar pull with earlier suites. If it fails,
+          # make up still pulls missing images and checks service health.
+          BROWSER_TOKEN=prefetch timeout 60s docker compose -f compose.yaml -f compose.browserless.yaml pull --quiet browser &
+          pull=$!
+          trap 'wait "$pull" || echo "Browserless prefetch did not complete"' EXIT
+          npm run test:integration
