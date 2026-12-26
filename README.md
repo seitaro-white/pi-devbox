@@ -93,7 +93,7 @@ The default image includes:
 - **Google Cloud CLI (`gcloud`, `gsutil`, `bq`) and Terraform** — pinned, checksum-verified Linux amd64/arm64 releases in every image. Compose keeps gcloud configuration and credentials in host-backed state (`/state/gcloud`).
 
 - **Pi Extensions**
-    - **`pi-subagents`** — spin up and delegate to subagents for parallel agent workflows.
+    - **`pi-subagents`** — run custom agents. Startup sets `subagents.disableBuiltins` to `true` when absent, including on existing installs. Set it to `false` in `~/.pi/agent/settings.json` to restore bundled agents such as `scout`.
     - **`pi-web-access`** — simple web access/search - useful to have this as a capability separate from any given model provider.
     - **`@narumitw/pi-lsp`** — Gives Pi access to the Ruff, ty, Biome & typescript-language-server toolchain - you can catch a surprising number of issues in AI-generated code with good old-fashioned linting before you even get to agent reviews.
     - **`@narumitw/pi-usage`** — Usage dashboard for subscription based coding plans.

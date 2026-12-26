@@ -73,6 +73,8 @@ if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
 }
 
 const original = JSON.stringify(settings);
+settings.subagents ??= {};
+settings.subagents.disableBuiltins ??= true;
 settings.packages ??= [];
 if (!validPackages(settings.packages)) {
   throw new Error("Invalid Pi packages list");
@@ -153,8 +155,7 @@ if (JSON.stringify(settings) !== original) writeAtomic(settingsPath, settings);
 if (ownershipChanged && previous.personalSkills) writeAtomic(managedPath, ownership);
 
 // Extension policy files are operator-owned: seed pi-lsp.json only when absent
-// and leave existing persistent configuration untouched. Other extensions use
-// their upstream defaults on fresh installs.
+// and leave existing persistent configuration untouched.
 const lspDefaults = join(defaultsDir, "pi-lsp.json");
 if (existsSync(lspDefaults) && !existsSync(join(dir, "pi-lsp.json"))) {
   copyFileSync(lspDefaults, join(dir, "pi-lsp.json"), constants.COPYFILE_EXCL);

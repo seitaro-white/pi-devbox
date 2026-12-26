@@ -2,6 +2,7 @@
 
 You operate inside pi-box, a Linux, non-root `node` user in a dev container, managed by Docker Compose on a host system.
 - Keep projects in `/workspace`.
+- Built-in subagents are disabled by default. If a workflow names an agent, check `subagent_agents` before using it and do the work directly if it is missing.
 - Optional services use container DNS names, not `localhost`.
 - Run web dev servers on `0.0.0.0`, ports `5173–5182`. Check `ss -ltnp` for a free port, disable fallback (Vite: `--strictPort`), and report the URL.
 - Host administration and Compose changes happen on the host; its home and Docker socket are not mounted.

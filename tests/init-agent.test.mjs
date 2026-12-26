@@ -9,6 +9,7 @@ import { readJson, root, temporaryDirectory } from "./helpers/files.mjs";
 const defaults = readJson(
   join(root, "container/defaults/settings.json"),
 ).packages;
+const freshSettings = { packages: defaults, subagents: { disableBuiltins: true } };
 const bundledSkills = "/opt/pi/node_modules/personal-skills";
 
 function skillsCheckout(t) {
@@ -64,15 +65,25 @@ describe("agent initialization", () => {
     delete env.PI_BOX_PERSONAL_SKILLS_DIR;
     execFileSync(process.execPath, [join(root, "container/init-agent.mjs")], { env });
     const dir = join(home, ".pi", "agent");
-    assert.deepEqual(readJson(join(dir, "settings.json")), { packages: defaults });
+    assert.deepEqual(readJson(join(dir, "settings.json")), freshSettings);
     assert.equal(statSync(join(dir, "settings.json")).mode & 0o777, 0o600);
     assert.equal(existsSync(join(dir, "auth.json")), false);
+  });
+
+  it("disables built-ins without replacing existing custom agent settings", (t) => {
+    const state = agentState(t);
+    state.writeJson("settings.json", { subagents: { agentScanDirs: ["custom"] } });
+    state.run();
+    assert.deepEqual(state.json("settings.json").subagents, {
+      agentScanDirs: ["custom"],
+      disableBuiltins: true,
+    });
   });
 
   it("seeds private settings for a fresh install", (t) => {
     const state = agentState(t);
     state.run();
-    assert.deepEqual(state.json("settings.json"), { packages: defaults });
+    assert.deepEqual(state.json("settings.json"), freshSettings);
     for (const file of ["settings.json", "pi-box-packages.json"]) {
       assert.equal(statSync(state.path(file)).mode & 0o777, 0o600, file);
     }
