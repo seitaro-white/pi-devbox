@@ -31,7 +31,7 @@ CI uses the same selection on native AMD64/ARM64. Override image names with
 |---|---|
 | `*.test.mjs` | Initialization, manifest/lockfile consistency, sandbox definitions |
 | `compose-configuration.mjs` | Overlay combinations, storage and port wiring |
-| `smoke.mjs` | Tools, permissions, Pi guidance/skills, extensions and LSP |
+| `smoke.mjs` | Tools, permissions, Pi guidance/skills, agent profiles, extensions and LSP |
 | `herdr-integration.mjs` | Reporter installation, offline extension loading and persistent Herdr state |
 | `compose.mjs` | Make/Compose lifecycle, dev port, replacement and persistent Pi/workspace/Git state |
 | `postgres-integration.mjs` | SQL connectivity and persistence |
