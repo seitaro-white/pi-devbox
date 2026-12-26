@@ -57,17 +57,24 @@ function assertOperatorState(state) {
 }
 
 describe("agent initialization", () => {
-  it("uses the current home and adjacent defaults without environment overrides", (t) => {
+  it("seeds private settings from adjacent defaults in a fresh home without overrides", (t) => {
     const home = temporaryDirectory(t, "pi-box-home-");
     const env = { ...process.env, HOME: home };
     delete env.PI_CODING_AGENT_DIR;
     delete env.PI_BOX_DEFAULTS_DIR;
     delete env.PI_BOX_PERSONAL_SKILLS_DIR;
     execFileSync(process.execPath, [join(root, "container/init-agent.mjs")], { env });
-    const dir = join(home, ".pi", "agent");
-    assert.deepEqual(readJson(join(dir, "settings.json")), freshSettings);
-    assert.equal(statSync(join(dir, "settings.json")).mode & 0o777, 0o600);
-    assert.equal(existsSync(join(dir, "auth.json")), false);
+    const path = (file) => join(home, ".pi", "agent", file);
+    assert.deepEqual(readJson(path("settings.json")), freshSettings);
+    assert.deepEqual(readJson(path("pi-box-packages.json")), { version: 1, packages: defaults });
+    // pi-lsp.json is the only seeded policy file.
+    assert.deepEqual(readJson(path("pi-lsp.json")), readJson(join(root, "container/defaults/pi-lsp.json")));
+    for (const file of ["settings.json", "pi-box-packages.json", "pi-lsp.json"]) {
+      assert.equal(statSync(path(file)).mode & 0o777, 0o600, file);
+    }
+    for (const file of ["auth.json", ...policyFiles.filter((file) => file !== "pi-lsp.json")]) {
+      assert.equal(existsSync(path(file)), false, file);
+    }
   });
 
   it("disables built-ins without replacing existing custom agent settings", (t) => {
@@ -78,24 +85,6 @@ describe("agent initialization", () => {
       agentScanDirs: ["custom"],
       disableBuiltins: true,
     });
-  });
-
-  it("seeds private settings for a fresh install", (t) => {
-    const state = agentState(t);
-    state.run();
-    assert.deepEqual(state.json("settings.json"), freshSettings);
-    for (const file of ["settings.json", "pi-box-packages.json"]) {
-      assert.equal(statSync(state.path(file)).mode & 0o777, 0o600, file);
-    }
-    for (const file of policyFiles.filter((file) => file !== "pi-lsp.json")) {
-      assert.equal(existsSync(state.path(file)), false, file);
-    }
-    // pi-lsp.json is the one seeded policy file: it adds typescript-language-server.
-    assert.deepEqual(
-      state.json("pi-lsp.json"),
-      readJson(join(root, "container/defaults/pi-lsp.json")),
-    );
-    assert.equal(statSync(state.path("pi-lsp.json")).mode & 0o777, 0o600);
   });
 
   it("replaces the bundled skills on a fresh opt-in", (t) => {
@@ -186,43 +175,17 @@ describe("agent initialization", () => {
     });
   });
 
-  it("removes formerly managed packages without removing unrelated image paths", (t) => {
+  it("removes retired managed packages on upgrade but keeps unrelated image paths", (t) => {
     const state = agentState(t);
-    state.run();
-    const removed = "/opt/pi/node_modules/former-extension";
+    const reporter = "/opt/pi/node_modules/@muzi3/herdr-agent-state";
+    const dashboard = "/opt/pi/node_modules/pi-context";
     const unrelated = "/opt/pi/node_modules/operator-extension";
-    const ownership = state.json("pi-box-packages.json");
-    ownership.packages.push(removed);
-    state.writeJson("pi-box-packages.json", ownership);
-    state.writeJson("settings.json", { packages: [removed, unrelated] });
-
-    state.run();
-
-    assert.deepEqual(state.json("settings.json").packages, [
-      unrelated,
-      ...defaults,
-    ]);
-  });
-
-  it("removes the retired image-owned Herdr npm reporter on upgrade", (t) => {
-    const state = agentState(t);
-    const retired = "/opt/pi/node_modules/@muzi3/herdr-agent-state";
-    state.writeJson("pi-box-packages.json", { version: 1, packages: [retired] });
-    state.writeJson("settings.json", { packages: [retired, operatorPackage] });
-
-    state.run();
-
-    assert.deepEqual(state.json("settings.json").packages, [operatorPackage, ...defaults]);
-    assert(!defaults.includes(retired));
-  });
-
-  it("replaces the managed context dashboard with the context explorer on upgrade", (t) => {
-    const state = agentState(t);
-    const retired = "/opt/pi/node_modules/pi-context";
-    state.writeJson("pi-box-packages.json", { version: 1, packages: [retired] });
+    state.writeJson("pi-box-packages.json", { version: 1, packages: [reporter, dashboard] });
     state.writeJson("settings.json", {
       packages: [
-        { source: retired, extensions: ["src/context.ts"], skills: [] },
+        reporter,
+        { source: dashboard, extensions: ["src/context.ts"], skills: [] },
+        unrelated,
         operatorPackage,
       ],
     });
@@ -230,7 +193,8 @@ describe("agent initialization", () => {
     state.run();
 
     const packages = state.json("settings.json").packages;
-    assert.deepEqual(packages, [operatorPackage, ...defaults]);
+    assert.deepEqual(packages, [unrelated, operatorPackage, ...defaults]);
+    assert.ok(!packages.includes(reporter));
     assert.ok(packages.includes("/opt/pi/node_modules/pi-context-view"));
   });
 
