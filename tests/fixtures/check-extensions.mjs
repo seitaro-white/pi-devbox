@@ -20,6 +20,21 @@ import {
 const piPackage = "@earendil-works/pi-coding-agent";
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
+test("agent launch profiles reference installed extensions", () => {
+  assert.equal(process.env.PI_AGENT_PROFILES, "/opt/pi/agent-profiles");
+  for (const role of ["orchestrator", "worker"]) {
+    const args = readFileSync(join(process.env.PI_AGENT_PROFILES, `${role}.args`), "utf8")
+      .trimEnd().split("\n");
+    for (let index = 1; index < args.length; index += 2) {
+      assert.equal(args[index], "-e");
+      const extension = args[index + 1];
+      if (!extension.startsWith("builtin:")) {
+        assert.ok(existsSync(extension), `${role} extension is missing: ${extension}`);
+      }
+    }
+  }
+});
+
 test("exact package pins, extension loading and basic diagnostics", async (t) => {
   const expectedManifest = JSON.parse(process.env.EXPECTED_MANIFEST_JSON);
   const expected = expectedManifest.dependencies;
@@ -53,15 +68,6 @@ test("exact package pins, extension loading and basic diagnostics", async (t) =>
       assert.equal(readJson(path).version, locked.version, name);
     } else {
       assert.equal(readJson(path).version, pin, name);
-    }
-  }
-
-  for (const role of ["orchestrator", "worker"]) {
-    const profileArguments = readFileSync(`/opt/pi/agent-profiles/${role}.args`, "utf8").trim().split("\n");
-    for (let index = 2; index < profileArguments.length; index += 2) {
-      if (!profileArguments[index].startsWith("builtin:")) {
-        assert(existsSync(profileArguments[index]), `${role} extension entry: ${profileArguments[index]}`);
-      }
     }
   }
 

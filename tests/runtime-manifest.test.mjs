@@ -5,10 +5,7 @@ import { prepareRuntime, PI_PACKAGE } from "../container/prepare-runtime.mjs";
 import { root, readJson } from "./helpers/files.mjs";
 
 const source = readJson(join(root, "container/package.json"));
-const npmTools = source.piBox.npmTools;
-const extensions = Object.keys(source.dependencies).filter(
-  (name) => name !== PI_PACKAGE && !npmTools.includes(name),
-);
+const lock = readJson(join(root, "container/package-lock.json"));
 
 /** Check that committed registrations and lock match generated output. */
 function assertCommittedRuntime(expected) {
@@ -18,7 +15,6 @@ function assertCommittedRuntime(expected) {
     expected.settings,
     "regenerate defaults",
   );
-  const lock = readJson(join(root, "container/package-lock.json"));
   assert.deepEqual(
     lock.packages[""].dependencies,
     source.dependencies,
@@ -41,6 +37,11 @@ function assertCommittedRuntime(expected) {
 
 describe("runtime manifests", () => {
   it("keeps all exact pins and registers extensions but not CLI tools", () => {
+    const { npmTools } = source.piBox;
+    assert.ok(npmTools.includes("@anthropic-ai/claude-code"));
+    const extensions = Object.keys(source.dependencies).filter(
+      (name) => name !== PI_PACKAGE && !npmTools.includes(name),
+    );
     assertCommittedRuntime({
       settings: {
         packages: [
@@ -63,7 +64,6 @@ describe("runtime manifests", () => {
   it("keeps personal skills out of the manifest and npm lock", () => {
     assert.equal(source.piBox.personalSkills, true);
     assert.equal(source.dependencies["personal-skills"], undefined);
-    const lock = readJson(join(root, "container/package-lock.json"));
     assert.equal(lock.packages["node_modules/personal-skills"], undefined);
   });
 
@@ -72,13 +72,7 @@ describe("runtime manifests", () => {
     assert.ok(packages.includes("/opt/pi/node_modules/pi-context-view"));
     assert.equal(source.dependencies["pi-context"], undefined);
     assert.equal(source.dependencies["pi-intercom"], undefined);
-    const lock = readJson(join(root, "container/package-lock.json"));
     assert.equal(lock.packages["node_modules/pi-context"], undefined);
-  });
-
-  it("treats Claude Code as a CLI tool rather than a Pi extension", () => {
-    assert.ok(source.piBox.npmTools.includes("@anthropic-ai/claude-code"));
-    assert.ok(!extensions.includes("@anthropic-ai/claude-code"));
   });
 
   it("accepts full HTTPS Git commit pins but rejects floating refs", () => {

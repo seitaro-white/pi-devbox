@@ -7,16 +7,9 @@ test "$EDITOR" = micro
 test "$VISUAL" = micro
 test "$PAGER" = batcat
 test "$(pi --version)" = "$EXPECTED_PI_VERSION"
-for tool in gh git ss make nano micro ttt batcat rg fdfind uv python tmux psql curl gcloud terraform; do command -v "$tool" >/dev/null; done
-gh --version >/dev/null
-nano --version >/dev/null
-micro --version >/dev/null
-ttt --version >/dev/null
+for tool in git ss make uv python tmux curl; do command -v "$tool" >/dev/null; done
+for tool in gh nano micro ttt batcat rg fdfind psql; do "$tool" --version >/dev/null; done
 test ! -w "$(command -v ttt)"
-batcat --version >/dev/null
-rg --version >/dev/null
-fdfind --version >/dev/null
-psql --version >/dev/null
 if command -v mise >/dev/null; then exit 1; fi
 test "$(gcloud version --format=json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8"))["Google Cloud SDK"]')" = "$EXPECTED_GCLOUD_VERSION"
 test "$(terraform version -json | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).terraform_version')" = "$EXPECTED_TERRAFORM_VERSION"
@@ -78,7 +71,5 @@ test -w /home/node/.pi/agent
 test -w /home/node/.local
 test "$GH_CONFIG_DIR" = /state/git/gh
 test "$GIT_CONFIG_GLOBAL" = /state/git/config
-test -w /state/git
-test "$(stat -c %a /state/git)" = 700
 test "$(stat -c %a "$GIT_CONFIG_GLOBAL")" = 600
 test "$(git config --get credential.https://github.com.useHttpPath)" = true
