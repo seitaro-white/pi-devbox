@@ -59,9 +59,9 @@ export function composeSuite(title, { name, overlays = [], settings = {} }, defi
   const p = {
     root, directory, project, settings: localSettings, docker, compose,
     make: (target) => command("make", ["-o", "build", target]),
-    config: (files = ["compose.yaml", ...overlays]) => JSON.parse(compose([
-      ...files.flatMap((file) => ["-f", file]), "config", "--format", "json",
-    ])),
+    config: ({ files = overlays, overrides = {} } = {}) => JSON.parse(compose([
+      "-f", "compose.yaml", ...files.flatMap((file) => ["-f", file]), "config", "--format", "json",
+    ], { env: { ...env, ...overrides } })),
     inspect: (id) => JSON.parse(docker(["inspect", id]))[0],
   };
   let ready = false;
