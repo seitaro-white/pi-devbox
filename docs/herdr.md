@@ -7,7 +7,13 @@ agent panes. Start it in your project:
 docker compose exec -w /workspace/my-project pi-box herdr
 ```
 
+New workspaces, tabs and split panes start Bash (`SHELL=/bin/bash`).
+
 ## Use with Pi
+
+Pi-box enables **Show link URLs** in Pi’s `/settings` unless you've already
+set `markdown.showLinkUrls`. This prints the destination next to the link
+so you can copy it even when clicks don't work over SSH.
 
 Ask Pi to use Herdr or invoke `/skill:herdr` from a Herdr-managed pane.
 The bundled skill teaches Pi the Herdr CLI; the startup-installed official

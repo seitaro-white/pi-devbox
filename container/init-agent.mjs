@@ -73,6 +73,8 @@ if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
 }
 
 const original = JSON.stringify(settings);
+settings.markdown ??= {};
+settings.markdown.showLinkUrls ??= true;
 settings.subagents ??= {};
 settings.subagents.disableBuiltins ??= true;
 settings.packages ??= [];

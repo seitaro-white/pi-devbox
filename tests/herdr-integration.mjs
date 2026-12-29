@@ -77,6 +77,9 @@ composeSuite("Herdr", { name: "herdr" }, (p, step) => {
     const created = api("workspace", "create", "--cwd", "/workspace/herdr-repo", "--label", "persistent-check", "--no-focus");
     assert(created.root_pane.pane_id);
     assert.equal(created.root_pane.cwd, "/workspace/herdr-repo");
+    const pane = created.root_pane.pane_id;
+    exec(["herdr", "pane", "run", pane, 'echo "shell-version=$BASH_VERSION"']);
+    api("pane", "wait-output", pane, "--regex", "shell-version=[0-9]+\\.", "--timeout", "5000");
     assert.equal(created.workspace.label, "persistent-check");
     assert(api("worktree", "create", "--cwd", "/workspace/herdr-repo", "--branch", "feature/smoke", "--no-focus"));
     const listing = exec(["git", "-C", "/workspace/herdr-repo", "worktree", "list", "--porcelain"]);
