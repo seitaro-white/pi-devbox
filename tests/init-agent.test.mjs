@@ -9,7 +9,11 @@ import { readJson, root, temporaryDirectory } from "./helpers/files.mjs";
 const defaults = readJson(
   join(root, "container/defaults/settings.json"),
 ).packages;
-const freshSettings = { packages: defaults, subagents: { disableBuiltins: true } };
+const freshSettings = {
+  packages: defaults,
+  markdown: { showLinkUrls: true },
+  subagents: { disableBuiltins: true },
+};
 const bundledSkills = "/opt/pi/node_modules/personal-skills";
 
 function skillsCheckout(t) {
@@ -75,6 +79,13 @@ describe("agent initialization", () => {
     for (const file of ["auth.json", ...policyFiles.filter((file) => file !== "pi-lsp.json")]) {
       assert.equal(existsSync(path(file)), false, file);
     }
+  });
+
+  it("preserves an explicit opt-out from showing link URLs", (t) => {
+    const state = agentState(t);
+    state.writeJson("settings.json", { markdown: { showLinkUrls: false } });
+    state.run();
+    assert.equal(state.json("settings.json").markdown.showLinkUrls, false);
   });
 
   it("disables built-ins without replacing existing custom agent settings", (t) => {

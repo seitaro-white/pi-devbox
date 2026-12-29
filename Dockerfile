@@ -142,7 +142,8 @@ CMD ["tmux", "-D"]
 # Assemble configuration before tools, then copy the frequently updated packages.
 FROM common AS recommended
 # The entrypoint seeds Herdr defaults into a fresh host state directory.
-ENV CLAUDE_CONFIG_DIR=/state/claude
+ENV CLAUDE_CONFIG_DIR=/state/claude \
+    SHELL=/bin/bash
 # Docker Desktop host mounts do not support Herdr's socket operations.
 # Herdr derives herdr-client.sock from this API socket override.
 ENV HERDR_SOCKET_PATH=/home/node/.local/run/herdr/herdr.sock
