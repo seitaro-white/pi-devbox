@@ -30,6 +30,11 @@ test "$(uv python dir)" = /state/uv/python
 test "$(uv tool dir)" = /state/uv/tools
 test "$(uv tool dir --bin)" = /state/uv/bin
 test "$(herdr --version)" = "herdr $EXPECTED_HERDR_VERSION"
+test "$(hc --version)" = "hc $EXPECTED_CORE_VERSION"
+test "$(herdr-core --version)" = "hc $EXPECTED_CORE_VERSION"
+test ! -w "$(command -v hc)"
+# Core is opt-in. A status request would itself start the server.
+test ! -e "$XDG_RUNTIME_DIR/herdr-core/default.sock"
 test "$(hunk --version)" = "$EXPECTED_HUNK_VERSION"
 test ! -w "$(command -v hunk)"
 test -r /home/node/.agents/skills/hunk-review/SKILL.md
@@ -45,7 +50,8 @@ test "$HERDR_SOCKET_PATH" = /home/node/.local/run/herdr/herdr.sock
 test ! -L /home/node/.local/run/herdr
 test "$(stat -c %u /home/node/.local/run/herdr)" = "$(id -u)"
 test "$(stat -c %a /home/node/.local/run/herdr)" = 700
-for path in /state /state/pi /state/git /state/herdr /state/herdr/config /state/herdr/state; do
+for path in /state /state/pi /state/git /state/herdr /state/herdr/config /state/herdr/state \
+    /state/herdr-core /state/herdr-core/config /state/herdr-core/state "$XDG_RUNTIME_DIR"; do
     test "$(stat -c %a "$path")" = 700
     test "$(stat -c %u:%g "$path")" = "$(id -u):$(id -g)"
     test -w "$path"

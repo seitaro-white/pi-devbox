@@ -32,6 +32,19 @@ checksum_source = "mise-versions"
 url = "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-linux-x86_64"
 url_api = "https://api.github.com/repos/herdrdev/herdr/releases/assets/640898235"
 
+[[tools."http:herdr-core"]]
+version = "0.1.23"
+backend = "http:herdr-core"
+specifiers = ["0.1.23"]
+
+[tools."http:herdr-core"."platforms.linux-arm64"]
+checksum = "sha256:7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d"
+url = "https://releases.herdr.dev/core/0.1.23/herdr-core-linux-aarch64.tar.gz"
+
+[tools."http:herdr-core"."platforms.linux-x64"]
+checksum = "sha256:c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d"
+url = "https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz"
+
 [[tools.hunk]]
 version = "0.26.0"
 backend = "aqua:modem-dev/hunk"
