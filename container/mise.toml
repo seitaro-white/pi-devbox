@@ -9,3 +9,7 @@ hunk = "0.26.0"
 gcloud = "596.0.2"
 terraform = "1.17.3"
 ttt = "2.0.0"
+
+[tools."http:herdr-core"]
+version = "0.1.23"
+url = 'https://releases.herdr.dev/core/{{ version }}/herdr-core-linux-{{ arch(x64="x86_64", arm64="aarch64") }}.tar.gz'

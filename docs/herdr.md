@@ -9,7 +9,52 @@ docker compose exec -w /workspace/my-project pi-box herdr
 
 New workspaces, tabs and split panes start Bash (`SHELL=/bin/bash`).
 
-## Use with Pi
+## Desktop pilot
+
+[Herdr Desktop](https://github.com/herdrdev/herdr-app) uses **Herdr Core** (`hc`),
+not the `herdr` TUI server. Both ship in the recommended image. They can run
+side by side, but don't share terminals. `pibox herdr` still opens the TUI.
+
+On the Docker host, set `PI_BOX_HERDR_CORE=1` in `.env` before starting a new
+Pi-box. For an existing installation, rebuild and replace only after finishing
+live work. The entrypoint starts Core as `node` before tmux so terminals inherit
+Compose variables. Don't rely on first-connection startup with Core 0.1.23:
+[it drops environment variables](https://github.com/herdrdev/herdr-core/issues/714).
+The flag controls startup, not access: `hc` commands can also start Core.
+
+On each client, install Desktop and its local `hc`. With an SSH alias `my-host`
+that can already run Docker without prompts, register the container once:
+
+```sh
+hc machine add --name pibox --via 'ssh -T -o BatchMode=yes my-host docker exec -i pi-box-main-container'
+hc machine ls
+```
+
+Replace the SSH alias and container name as needed. [Core appends a shell
+command](https://github.com/herdrdev/herdr-core/blob/master/docs/machines.md);
+don't add a TTY, `hc connect` or any shell banners. No container SSH server,
+Docker socket mount or published Core port is needed. A plain SSH connection to
+`my-host` would target the host, not the container. Use only trusted clients:
+Core grants shell access as `node`, and unrestricted Docker access on the host
+is effectively root. Don't grant a new account Docker rights just for this.
+
+In Desktop, create a space on **pibox** in `/workspace`, then run `pi` there.
+Close the window, not the pane, to leave programs running. Other clients see
+the same spaces and terminals. For Desktop-created worktrees, set
+`worktrees.directory` to `/workspace/.worktrees` in the client's Herdr App
+`settings.json`; the default under `~/.herdr` is not persistent in Pi-box.
+
+Core's `~/.config/herdr-core` and `~/.local/state/herdr-core` link to
+`/state/herdr-core/config` and `/state/herdr-core/state`. Keep this private:
+it can contain terminal history. Sockets stay under `$XDG_RUNTIME_DIR/herdr-core`
+inside the container. Replacement ends live processes even when Core recovers
+kept terminals. Don't share one state directory between running containers.
+
+Pi reports status directly to Core. Use `hc --skill` in Core terminals
+(`HC_TERMINAL_ID`); the `herdr`, `hand-off` and `start-worker` skills below
+still target the legacy TUI (`HERDR_ENV=1`). The pilot doesn't migrate them.
+
+## Use with Pi in the TUI
 
 Pi-box enables **Show link URLs** in Pi’s `/settings` unless you've already
 set `markdown.showLinkUrls`. This prints the destination next to the link
@@ -52,7 +97,7 @@ quoting, blank lines or comments; the skills read it with `mapfile -t` and pass
 the arguments before the role file's arguments. A missing variable or role file
 means no extra arguments.
 
-## Storage and updates
+## TUI storage and updates
 
 Herdr uses `/state/herdr` in the host state directory (`STATE_DIR` overrides
 `${HOME}/pi-box-data/state`):

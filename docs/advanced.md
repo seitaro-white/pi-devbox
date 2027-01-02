@@ -127,8 +127,8 @@ The host must remain awake and online.
 
 Bundled Pi and extension versions are pinned in [`container/package.json`](container/package.json), except personal skills, which follow `main` at build time. `make versions` checks the npm pins against registry versions without changing anything, and labels Git commit pins without checking upstream. Update Git packages by replacing their full commit hashes in the manifest.
 
-Ruff, ty, Herdr, Hunk, gcloud and Terraform are pinned in
-[`container/mise.toml`](container/mise.toml). After editing a version, run the
+Ruff, ty, Herdr, Herdr Core, Hunk, gcloud and Terraform are pinned in
+[`container/mise.toml`](../container/mise.toml). After editing a version, run the
 following inside Pi-box (or on Linux x64/arm64) and commit the updated manifest and
 lockfile (Linux amd64/arm64 URLs and checksums):
 

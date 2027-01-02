@@ -60,7 +60,7 @@ Open a new shell, then run `pibox herdr` from anywhere. `pibox up` starts the co
 
 On Linux, set `PI_BOX_UID` and `PI_BOX_GID` in `.env` to `id -u` and `id -g` before building (see [.env.example](.env.example)). Create the state directory first so Docker does not create it owned by root. Docker Desktop does not need the ID overrides.
 
-There are also convenience targets in `Makefile`. Tool state persists on the host at `~/pi-box-data/state` (`STATE_DIR` overrides it), including readable login tokens; keep this directory private. Inside the container it is `/state`, grouped by tool (`pi/`, `git/`, `gcloud/`, `claude/`, `uv/`, `herdr/`), with `~/.pi/agent` linked to `/state/pi`. Repositories in `/workspace` use the `pi-box-workspace` named volume (`WORKSPACE_VOLUME` overrides its name), or a host directory if `WORKSPACE_DIR` is set. Files elsewhere are lost on replacement. See [storage options](docs/advanced.md#storage).
+There are also convenience targets in `Makefile`. Tool state persists on the host at `~/pi-box-data/state` (`STATE_DIR` overrides it), including readable login tokens; keep this directory private. Inside the container it is `/state`, grouped by tool (`pi/`, `git/`, `gcloud/`, `claude/`, `uv/`, `herdr/`, `herdr-core/`), with `~/.pi/agent` linked to `/state/pi`. Repositories in `/workspace` use the `pi-box-workspace` named volume (`WORKSPACE_VOLUME` overrides its name), or a host directory if `WORKSPACE_DIR` is set. Files elsewhere are lost on replacement. See [storage options](docs/advanced.md#storage).
 
 ## Architecture
 
@@ -81,7 +81,7 @@ flowchart LR
 The default image includes:
 
 - **Pi** — The core agent harness - model agnostic, minimal and easily extendable.
-- **[Herdr](https://herdr.dev/)** — agent session manager and terminal multiplexer, with its official `herdr` skill exposed to Pi. See [Pi-devbox setup and storage](docs/herdr.md).
+- **[Herdr](https://herdr.dev/)** — agent session manager and terminal multiplexer, with its official `herdr` skill exposed to Pi. See [Pi-devbox setup and storage](docs/herdr.md) or try the separate [Herdr Desktop pilot](docs/herdr.md#desktop-pilot).
 - **[Hunk](https://hunk.dev/)** (recommended image) — interactive terminal diff reviewer, with its `hunk-review` skill exposed to Pi. See [Hunk](https://github.com/modem-dev/hunk).
 - **Standard development tools:** Bash, Git, GitHub CLI (`gh`), Make, curl, OpenSSH client (`ssh`), ripgrep, fd (`fdfind` on Debian).
 - **TUI navigation tools:** micro (file editor), bat (`batcat` on Debian, file pager), [TTT](https://github.com/eugenioenko/ttt) (`ttt`, file explorer/editor). Used in combination these allow for a very basic terminal-based development experience, very handy if ssh'ing in from a client system that lacks an IDE.

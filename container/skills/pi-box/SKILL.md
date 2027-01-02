@@ -22,11 +22,15 @@ Check task-relevant tools and configuration: sidecars are optional. Inspect conf
 | `/state/gcloud` | gcloud config and credentials |
 | `/state/claude` | Claude Code login, settings and sessions |
 | `/state/uv` | uv Python, tools and binaries (`python/`, `tools/`, `bin/`) |
-| `/state/herdr` | Herdr config and state (`config/`, `state/`) |
+| `/state/herdr` | Legacy Herdr TUI config and state (`config/`, `state/`) |
+| `/state/herdr-core` | Herdr Desktop's Core config and state, including terminal history |
+
+Inside a Desktop terminal (`HC_TERMINAL_ID`), use `hc --skill` for terminal
+control, not the legacy `herdr` CLI. The two servers have separate sessions.
 
 `/state` binds the host's `${HOME}/pi-box-data/state` (`STATE_DIR` overrides it);
 keep it private (0700 suggested), including its login tokens. Startup creates
-`/state/pi` and seeds Herdr's default config only when `/state/herdr` is absent.
+`/state/pi` and Core directories, and seeds the TUI's default config only when `/state/herdr` is absent.
 Other tool directories are created on demand. `/workspace` uses a named volume
 unless the host sets `WORKSPACE_DIR` to a host directory.
 

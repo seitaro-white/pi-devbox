@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { waitFor } from "./helpers/acceptance.mjs";
 import { composeSuite } from "./helpers/compose-project.mjs";
 
-composeSuite("Herdr", { name: "herdr" }, (p, step) => {
+composeSuite("Herdr", { name: "herdr", settings: { PI_BOX_HERDR_CORE: "1" } }, (p, step) => {
   const compose = (args, options) => p.compose([
     "-f", "compose.yaml", "-f", "herdr-offline.yaml", ...args,
   ], options);
@@ -34,6 +34,15 @@ composeSuite("Herdr", { name: "herdr" }, (p, step) => {
   const checkPiExtension = () => exec(["env", "PI_OFFLINE=1", "node", "--input-type=module"], {
     input: readFileSync(new URL("./fixtures/check-herdr-pi.mjs", import.meta.url), "utf8"),
   });
+  // Exercise Desktop's stdio transport without letting a client auto-start Core.
+  const coreId = () => {
+    shell('test -S "$XDG_RUNTIME_DIR/herdr-core/default.sock"');
+    const hello = exec(["herdr-core", "connect"], {
+      input: '{"id":1,"method":"hello","params":{}}\n',
+    });
+    return JSON.parse(hello).result.core.id;
+  };
+  let savedCoreId;
   let savedConfig;
 
   step("starts offline with reduced privileges and host-backed Herdr state", () => {
@@ -52,7 +61,18 @@ composeSuite("Herdr", { name: "herdr" }, (p, step) => {
     tmuxReady();
   });
 
-  step("startup installs the Pi reporter without starting the Herdr server", () => {
+  step("Desktop Core starts with the Compose environment and private local sockets", () => {
+    savedCoreId = coreId();
+    assert.ok(savedCoreId);
+    exec(["hc", "run", "sh", "-ec", 'test "$PI_BOX_HERDR_CORE" = 1 && test -n "$HC_TERMINAL_ID"']);
+    shell(`
+      test -s /state/herdr-core/state/default/core.json
+      test -z "$(find /state/herdr-core -type s -print -quit)"
+      printf '# operator config\\n' > ~/.config/herdr-core/config.toml
+    `);
+  });
+
+  step("startup installs the Pi reporter without starting the legacy TUI server", () => {
     assert.match(serverStatus(), /status: not running/);
     shell("test -s ~/.pi/agent/extensions/herdr-agent-state.ts");
     shell("test ! -e ~/.pi/agent/extensions/herdr-question-state.ts");
@@ -108,6 +128,8 @@ composeSuite("Herdr", { name: "herdr" }, (p, step) => {
     shell("printf stale > ~/.pi/agent/extensions/herdr-question-state.ts");
     shell("printf operator > ~/.pi/agent/extensions/operator-canary.ts");
     recreate();
+    assert.equal(coreId(), savedCoreId);
+    assert.equal(shell("cat /state/herdr-core/config/config.toml"), "# operator config");
     assert.match(shell("head -1 ~/.pi/agent/extensions/herdr-agent-state.ts"), /installed by herdr/);
     shell("test ! -e ~/.pi/agent/extensions/herdr-question-state.ts");
     assert.equal(shell("cat ~/.pi/agent/extensions/operator-canary.ts"), "operator");

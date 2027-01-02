@@ -144,12 +144,16 @@ FROM common AS recommended
 # The entrypoint seeds Herdr defaults into a fresh host state directory.
 ENV CLAUDE_CONFIG_DIR=/state/claude \
     SHELL=/bin/bash
-# Docker Desktop host mounts do not support Herdr's socket operations.
-# Herdr derives herdr-client.sock from this API socket override.
-ENV HERDR_SOCKET_PATH=/home/node/.local/run/herdr/herdr.sock
-RUN install -d -m 0700 -o node -g node /home/node/.local /home/node/.local/state /home/node/.local/run/herdr \
+# Keep both servers' sockets off host mounts. Core uses XDG_RUNTIME_DIR.
+ENV XDG_RUNTIME_DIR=/home/node/.local/run \
+    HERDR_SOCKET_PATH=/home/node/.local/run/herdr/herdr.sock
+RUN install -d -m 0700 -o node -g node /home/node/.local /home/node/.local/state "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/herdr" \
     && ln -s /state/herdr/config /home/node/.config/herdr \
     && ln -s /state/herdr/state /home/node/.local/state/herdr \
+    && ln -s /state/herdr-core/config /home/node/.config/herdr-core \
+    && ln -s /state/herdr-core/state /home/node/.local/state/herdr-core \
+    && ln -s /opt/herdr-core/herdr-core /usr/local/bin/herdr-core \
+    && ln -s herdr-core /usr/local/bin/hc \
     && ln -s /opt/hunk/hunk /usr/local/bin/hunk \
     && install -d /home/node/.agents/skills \
     && ln -s /opt/herdr /home/node/.agents/skills/herdr \

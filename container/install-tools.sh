@@ -26,5 +26,6 @@ for tool in ruff ty; do
 done
 
 cp -a "$(dirname "$(mise which hunk)")" /out/review/opt/hunk
+cp -a "$(dirname "$(mise which herdr-core)")" /out/review/opt/herdr-core
 install -m 0755 "$(mise which herdr)" /out/review/usr/local/bin/herdr
 /out/review/usr/local/bin/herdr --skill > /out/review/opt/herdr/SKILL.md

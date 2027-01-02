@@ -23,10 +23,10 @@ const manifest =
       readFileSync(new URL("../container/package.json", import.meta.url), "utf8"),
     )
   );
+const mise = readFileSync(new URL("../container/mise.toml", import.meta.url), "utf8");
 /** Read a pinned mise tool version. @param {string} tool Tool name. */
-const toolVersion = (tool) => readFileSync(
-  new URL("../container/mise.toml", import.meta.url), "utf8",
-).match(new RegExp(`^${tool} = "([^"]+)"$`, "m"))[1];
+const toolVersion = (tool) => mise.match(new RegExp(`^${tool} = "([^"]+)"$`, "m"))[1];
+const coreVersion = mise.match(/\[tools\."http:herdr-core"\]\s+version = "([^"]+)"/)[1];
 
 /** @type {string[]} */
 const createdVolumes = [];
@@ -112,6 +112,7 @@ acceptanceSuite(`image: ${image}`, {
       `EXPECTED_PI_VERSION=${manifest.dependencies["@earendil-works/pi-coding-agent"]}`,
       `EXPECTED_HUNK_VERSION=${toolVersion("hunk")}`,
       `EXPECTED_HERDR_VERSION=${toolVersion("herdr")}`,
+      `EXPECTED_CORE_VERSION=${coreVersion}`,
       `EXPECTED_GCLOUD_VERSION=${toolVersion("gcloud")}`,
       `EXPECTED_TERRAFORM_VERSION=${toolVersion("terraform")}`,
     ]);
